@@ -424,7 +424,11 @@ function handleRequest(e) {
       if (!isAdminProof_(users, body)) {
         return json_({ success: false, error: "Admin password required." });
       }
+      // Zera a palavra de segurança também: quem pede reset normalmente esqueceu
+      // as duas, e a palavra nova escolhida no primeiro acesso só é gravada
+      // quando não existe uma — com a antiga lá, ela seria ignorada.
       user.pwdHash = "";
+      user.wordHash = "";
       writeUsers_(ss, users);
       return json_({ success: true });
     }

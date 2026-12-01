@@ -31,6 +31,11 @@ Para gravar qualquer segredo o backend exige uma prova, conferida no servidor:
 - a palavra de segurança dela (é o "Forgot password?"), ou
 - a senha de um admin (é o "Reset password" do Admin Panel)
 
+O **Reset password** apaga a senha **e a palavra de segurança**: quem precisa
+de reset normalmente esqueceu as duas, e no primeiro acesso seguinte a pessoa
+escolhe uma senha e uma palavra novas. (Antes a palavra antiga ficava, e a nova
+escolhida era ignorada.)
+
 A única exceção é o primeiro acesso: quem ainda não tem senha cria a sua ao
 entrar pela primeira vez.
 

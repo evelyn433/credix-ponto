@@ -623,7 +623,7 @@ input[type="time"]:hover::-webkit-calendar-picker-indicator { opacity: 1; }
     <div class="login-sub">Select your name to clock in</div>
     <div class="field">
       <label>Who are you?</label>
-      <select id="login-user" onchange="togglePasswordField()" onkeydown="if(event.key==='Enter')doLogin()">
+      <select id="login-user" onchange="onLoginUserPick()" onkeydown="if(event.key==='Enter')doLogin()">
         <option value="">Select your name...</option>
         <option value="evelyn">Evelyn</option>
         <option value="patrick">Patrick</option>
@@ -3478,6 +3478,23 @@ function togglePasswordField() {
     document.getElementById('create-pwd-confirm').value = '';
     document.getElementById('create-word').value = '';
   }
+}
+
+// Picking a name shows the box from the roster in hand. If that roster came
+// from this browser's cache and was not refreshed yet, refresh it now — an
+// admin may have reset this person's password since, and the cached copy would
+// still ask for the old one instead of offering to create a new password.
+function onLoginUserPick() {
+  togglePasswordField();
+  if (usersLoadedAt) return;   // already fetched on this page
+  loadUsers().then(function(ok) {
+    if (!ok) return;
+    const sel = document.getElementById('login-user');
+    const picked = sel.value;
+    refreshDropdowns();
+    sel.value = picked;
+    togglePasswordField();
+  });
 }
 
 // Wrapper so the button can never stay stuck: whatever happens inside — an
