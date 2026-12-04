@@ -1278,8 +1278,26 @@ async function apiPost(action, data) {
   console.info('[credix-ponto] ' + action + ' ' + (Date.now() - started) + 'ms');
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const json = await res.json();
-  if (json && json.success === false) throw new Error(json.error || 'Request failed');
+  if (json && json.success === false) {
+    const err = new Error(json.error || 'Request failed');
+    err.payload = json;   // lets callers tell "sign in again" from a network failure
+    throw err;
+  }
   return json;
+}
+
+// What a failed save tells the person. The backend refuses a write whose
+// session no longer proves who it is (password changed or reset elsewhere, or a
+// tab from before an update); that is not a connection problem, so say so and
+// send them back to sign in, instead of a "try again" that can never work.
+function saveFailed(e, what) {
+  if (e && e.payload && e.payload.authRequired) {
+    showToast('🔒 Your session expired — please sign in again.', 'error');
+    setTimeout(doLogout, 1500);
+    return;
+  }
+  const why = e && e.payload ? (e.payload.error || 'refused') : 'check your connection and try again';
+  showToast('❌ ' + (what || 'Not saved') + ' — ' + String(why).replace(/\.+$/, '') + '.', 'error');
 }
 
 // ═══════════════════════════════════════════════════
@@ -1962,7 +1980,7 @@ async function punch(type) {
     await saveRecordRemote(rec);
     showToast(PUNCH_MESSAGES[type] || '✅ Registered!', 'success');
   } catch(e) {
-    showToast('❌ Not saved — check your connection and try again.', 'error');
+    saveFailed(e, 'Not saved');
   }
   updateStatus();
   renderToday();
@@ -2147,7 +2165,7 @@ async function savePartialDay(saveClockOut) {
         await saveRecordRemote(rec);
         showToast('✅ Clock out registered at ' + timeVal, 'success');
       } catch(e) {
-        showToast('❌ Clock out not saved — check your connection.', 'error');
+        saveFailed(e, 'Clock out not saved');
       }
       updateStatus();
       renderToday();
@@ -2223,7 +2241,7 @@ async function saveOccurrence() {
     }
   } catch(e) {
     renderToday();
-    showToast('❌ Saved ' + saved + ' of ' + dates.length + ' day(s) — check your connection.', 'error');
+    saveFailed(e, 'Saved ' + saved + ' of ' + dates.length + ' day(s)');
     return;
   }
 
@@ -3299,7 +3317,7 @@ async function saveEdit() {
       type, date, time: timeValue, notes, timestamp: new Date().toISOString()
     };
     try { await saveRecordRemote(rec); }
-    catch(e) { showToast('❌ Not saved — check your connection.', 'error'); return; }
+    catch(e) { saveFailed(e, 'Not saved'); return; }
     closeModal('edit-modal');
     refreshRecordViews();
     showToast('✅ Record created!', 'success');
@@ -3310,7 +3328,7 @@ async function saveEdit() {
   if (!existing) return;
   const updated = { ...existing, user: userKey, name: USERS[userKey].name, type, date, time: timeValue, notes };
   try { await updateRecordRemote(updated); }
-  catch(e) { showToast('❌ Change not saved — check your connection.', 'error'); return; }
+  catch(e) { saveFailed(e, 'Change not saved'); return; }
   closeModal('edit-modal');
   refreshRecordViews();
   showToast('✅ Record updated!', 'success');
@@ -3326,7 +3344,7 @@ function refreshRecordViews() {
 async function deleteRecord(id) {
   if (!confirm('Delete this record? This cannot be undone.')) return;
   try { await deleteRecordRemote(id); }
-  catch(e) { showToast('❌ Could not delete — check your connection.', 'error'); return; }
+  catch(e) { saveFailed(e, 'Could not delete'); return; }
   refreshRecordViews();
   showToast('🗑 Record deleted.', 'success');
 }
