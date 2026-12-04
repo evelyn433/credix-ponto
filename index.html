@@ -2582,9 +2582,18 @@ async function reviewCorrection(id, decision) {
 // ═══════════════════════════════════════════════════
 // TIME BALANCE (banco de horas)
 // ═══════════════════════════════════════════════════
-// Contracted worked time per day, lunch already excluded: 8h48. With the hour
-// of lunch on top that is 9h48 on the clock, and 44h over a five day week.
-const DAILY_TARGET_SECONDS = 8 * 3600 + 48 * 60;
+// Contracted worked time per day, lunch already excluded. It changed on
+// 07/12/2026, when the team moved to 40h a week (9h–12h and 13h–18h): 8h a day
+// from then on. Days before keep the old 44h-week target of 8h48, so the balance
+// already built up does not move. Keep in sync with Code.gs.
+const TARGET_CHANGE_KEY = 20261207;                  // 07/12/2026, as dateKey()
+const TARGET_BEFORE_SECONDS = 8 * 3600 + 48 * 60;    // 44h/week → 8h48
+const DAILY_TARGET_SECONDS = 8 * 3600;               // 40h/week → 8h
+
+function dailyTargetFor(brDate) {
+  const k = dateKey(brDate);
+  return k && k < TARGET_CHANGE_KEY ? TARGET_BEFORE_SECONDS : DAILY_TARGET_SECONDS;
+}
 
 // An occurrence covers either the whole day or a window of it. The window lives
 // in the time column as "HH:MM:SS-HH:MM:SS" — plain text the sheet keeps as it
@@ -2755,7 +2764,7 @@ function summariseDays(recs) {
     day.holiday = holidayName(day.date);
     day.counts = !day.fullDayOff && !day.incomplete
       && (punches.length > 0 || day.justified > 0);
-    day.target = day.counts && !day.holiday ? DAILY_TARGET_SECONDS : 0;
+    day.target = day.counts && !day.holiday ? dailyTargetFor(day.date) : 0;
     day.balance = day.counts ? day.credited - day.target : 0;
     return day;
   }).sort(function(a, b) {
@@ -3009,7 +3018,9 @@ function renderReport() {
   }
   const base = skipped.length
     ? '⚠️ ' + skipped.length + ' day(s) left out of the balance — see the flags below'
-    : 'Target ' + formatDuration(DAILY_TARGET_SECONDS) + ' worked per day, lunch excluded';
+    : 'Target ' + formatDuration(DAILY_TARGET_SECONDS) + ' worked per day, lunch excluded'
+      + (counted.some(d => dateKey(d.date) < TARGET_CHANGE_KEY)
+        ? ' (' + formatDuration(TARGET_BEFORE_SECONDS) + ' before 07/12/2026)' : '');
   note.textContent = periodLabel ? periodLabel + ' · ' + base : base;
 
   renderPersonTable(summarisePeople(days));

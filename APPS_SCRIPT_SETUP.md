@@ -155,6 +155,14 @@ status e nunca apareceria como pendente. Então o cabeçalho se conserta sozinho
 primeira requisição, remontando as linhas que já existem pelo nome da coluna
 delas. Não há nada a fazer na planilha.
 
+## Meta diária
+
+Desde **07/12/2026** a jornada é de **40h semanais** (9h–12h e 13h–18h): a meta
+é **8h trabalhadas por dia**, almoço fora. Os dias anteriores continuam com a
+meta antiga de **8h48** (44h semanais), para o saldo já acumulado não mudar. A
+data e as duas metas ficam em `TARGET_CHANGE_KEY` / `dailyTargetFor` no
+`index.html` e nas versões `_BE` no `Code.gs`.
+
 ## Dia sem almoço
 
 O almoço de 1h é descontado sozinho em todo dia trabalhado. Quem não almoçou
@@ -262,7 +270,7 @@ admin parar de receber, apague o e-mail dele. O nome indicado para dúvidas no
 e-mail dos colaboradores fica em `CONTACT_NAME_BE` no `Code.gs`.
 
 O e-mail sai da conta dona do script, então para o time chega "de você". Cada um
-recebe **só os próprios dados**. O cálculo do saldo é o mesmo do app (meta 8h48,
+recebe **só os próprios dados**. O cálculo do saldo é o mesmo do app (meta 8h por dia — 8h48 nos dias antes de 07/12/2026,
 1h de almoço descontada quando não foi batida, ocorrência com janela conta como
 trabalhada, dia com número ímpar de batidas fica de fora). Para testar sem
 esperar a virada do mês, rode **`monthlyReport`** direto pelo editor — ela usa

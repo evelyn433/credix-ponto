@@ -786,11 +786,19 @@ function qualPlanilha() {
 // ═══════════════════════════════════════════════════════════
 // Todo mês manda, para cada colaborador com e-mail na aba Users, um CSV com as
 // batidas e o banco de horas do mês que acabou. Roda por um gatilho de tempo —
-// não depende do app aberto. O cálculo do saldo reproduz o do app: meta 8h48,
+// não depende do app aberto. O cálculo do saldo reproduz o do app: meta 8h (8h48 antes de 07/12/2026),
 // 1h de almoço descontada quando não foi batida, ocorrência com janela conta
 // como trabalhada, dia com número ímpar de batidas não entra no saldo, feriado
 // não tem meta (hora trabalhada nele é extra).
-const DAILY_TARGET_SECONDS_BE = 8 * 3600 + 48 * 60;
+// Meta mudou em 07/12/2026 (40h semanais, 9h–12h e 13h–18h): 8h por dia dali
+// em diante; antes, 8h48 (44h). Manter igual ao index.html.
+const TARGET_CHANGE_KEY_BE = 20261207;
+const TARGET_BEFORE_SECONDS_BE = 8 * 3600 + 48 * 60;
+const DAILY_TARGET_SECONDS_BE = 8 * 3600;
+function dailyTargetForBE_(brDate) {
+  const k = dateKeyBE_(brDate);
+  return k && k < TARGET_CHANGE_KEY_BE ? TARGET_BEFORE_SECONDS_BE : DAILY_TARGET_SECONDS_BE;
+}
 const LUNCH_SECONDS_BE = 3600;
 
 function timeKeyBE_(t) {
@@ -906,7 +914,7 @@ function summariseUserDaysBE_(records, period) {
     const incomplete = punches.length > 0 && punches.length % 2 === 1;
     const counts = !fullDayOff && !incomplete && (punches.length > 0 || justified > 0);
     const holiday = holidayNameBE_(date);
-    const target = counts && !holiday ? DAILY_TARGET_SECONDS_BE : 0;   // feriado: tudo é extra
+    const target = counts && !holiday ? dailyTargetForBE_(date) : 0;   // feriado: tudo é extra
     return {
       date: date, clockIn: first("Clock In"), clockOut: last("Clock Out"),
       lunchOut: first("Lunch Out"), lunchIn: first("Lunch In"), lunch: lunch, noLunch: day.noLunch,
