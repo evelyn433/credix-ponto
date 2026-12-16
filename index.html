@@ -2797,8 +2797,14 @@ function dayFlag(day) {
       + '🎉 ' + escapeHtml(day.holiday) + '</span>';
   }
   if (day.hasOccurrence) {
-    return '<span class="day-flag" style="color:var(--blue);background:var(--blue-dim);'
-      + 'border-color:rgba(77,159,255,0.25)">' + escapeHtml(day.occurrences[0].type) + '</span>';
+    // One badge per occurrence, with the time away when it has a window
+    // ("Medical Leave 09:00–11:30"), so the day shows when the person was out.
+    return day.occurrences.map(function(o) {
+      const w = parseWindow(o.time);
+      return '<span class="day-flag" style="color:var(--blue);background:var(--blue-dim);'
+        + 'border-color:rgba(77,159,255,0.25)">' + escapeHtml(o.type)
+        + (w ? ' ' + shortWindow(w) : '') + '</span>';
+    }).join(' ');
   }
   if (!day.punches.length) return '<span class="day-flag">no punches</span>';
   return '';
@@ -3051,7 +3057,8 @@ function renderDailyTable(days) {
       + '<td style="white-space:nowrap">' + lunch + '</td>'
       + '<td>' + formatTime(d.clockOut) + '</td>'
       + '<td>' + (d.punches.length ? formatDuration(d.worked) : '—') + '</td>'
-      + '<td>' + (d.justified ? '<span style="color:var(--blue)">' + formatDuration(d.justified) + '</span>' : '—') + '</td>'
+      + '<td>' + (d.justified ? '<span style="color:var(--blue)">' + formatDuration(d.justified) + '</span>'
+          + '<div style="font-size:11px;color:var(--text2)">' + d.windows.map(shortWindow).join(', ') + '</div>' : '—') + '</td>'
       + '<td>' + (d.counts ? formatDuration(d.target) : '—') + '</td>'
       + '<td>' + (d.counts ? balanceCell(d.balance)
           + (d.justified && d.balance < 0 ? ' <span style="color:var(--blue);font-size:11px" title="Shortfall covered by a justified occurrence — not credited">justified</span>' : '')
@@ -3081,7 +3088,7 @@ function renderPunchTable(recs) {
       + '<td><span style="font-weight:500">' + escapeHtml(r.name) + '</span></td>'
       + '<td><span class="badge ' + typeClass(r.type) + '">' + typeIcon(r.type) + ' ' + escapeHtml(r.type) + '</span></td>'
       + '<td>' + formatDate(r.date) + '</td>'
-      + '<td>' + formatTime(r.time) + '</td>'
+      + '<td>' + (parseWindow(r.time) ? shortWindow(parseWindow(r.time)) : formatTime(r.time)) + '</td>'
       + '<td>' + notesCell(r.notes, 'Doc') + '</td>'
       + (admin ? '<td><span class="edit-icon" data-edit-id="' + id + '">✏️</span>'
           + '<span class="delete-icon" data-delete-id="' + id + '">🗑</span></td>' : '')
