@@ -790,7 +790,7 @@ input[type="time"]:hover::-webkit-calendar-picker-indicator { opacity: 1; }
             <div class="card-title">Register Occurrence</div>
             <div style="margin-bottom:12px; font-size:12px; color:var(--text2); line-height:1.6;">
               Register absences, holidays or time off for any date — past or future.
-              A whole day is registered right away; a few hours go to the admin first, since they credit your balance.
+              A whole day is registered right away; a few hours go to the admin first. Justified hours are not credited — the day shows the shortfall, marked as justified.
             </div>
             <button class="btn-occurrence" onclick="openOccurrenceModal()">
               📋 Register Occurrence
@@ -2477,7 +2477,7 @@ function correctionLine(r) {
   if (r.action === 'occurrence') {
     const w = parseWindow(r.time);
     return '<b>' + escapeHtml(r.type) + '</b> on ' + r.date
-      + (w ? ' → <b>' + shortWindow(w) + '</b> (' + formatDuration(w.seconds) + ' credited)' : '');
+      + (w ? ' → <b>' + shortWindow(w) + '</b> (' + formatDuration(w.seconds) + ' justified)' : '');
   }
   const what = r.action === 'edit' ? 'change' : 'add';
   return '<b>' + escapeHtml(r.type) + '</b> ' + what + ' on ' + r.date + ' → <b>' + formatTime(r.time) + '</b>';
@@ -2752,13 +2752,16 @@ function summariseDays(recs) {
     day.incomplete = punches.length > 0 && punches.length % 2 === 1;
     day.hasOccurrence = day.occurrences.length > 0;
 
-    // A medical note covering 09:00→10:00 is time the person owes nothing for:
-    // it counts towards the day like worked time does. An occurrence with no
-    // window is the whole day off, and then the day has no target at all.
+    // A medical note covering 09:00→10:00 justifies the absence but does NOT
+    // credit hours: the day still owes the full target and shows the shortfall,
+    // marked as justified (company rule since 12/2026). Crediting it also made
+    // the hours count twice whenever the clock was left running through the
+    // appointment. An occurrence with no window is the whole day off, and then
+    // the day has no target at all.
     day.windows = day.occurrences.map(o => parseWindow(o.time)).filter(Boolean);
     day.fullDayOff = day.occurrences.some(o => !parseWindow(o.time));
     day.justified = day.windows.reduce((sum, w) => sum + w.seconds, 0);
-    day.credited = day.worked + day.justified;
+    day.credited = day.worked;
 
     // A holiday has no target: hours worked on it are all extra.
     day.holiday = holidayName(day.date);
@@ -3050,7 +3053,9 @@ function renderDailyTable(days) {
       + '<td>' + (d.punches.length ? formatDuration(d.worked) : '—') + '</td>'
       + '<td>' + (d.justified ? '<span style="color:var(--blue)">' + formatDuration(d.justified) + '</span>' : '—') + '</td>'
       + '<td>' + (d.counts ? formatDuration(d.target) : '—') + '</td>'
-      + '<td>' + (d.counts ? balanceCell(d.balance) : '—') + '</td>'
+      + '<td>' + (d.counts ? balanceCell(d.balance)
+          + (d.justified && d.balance < 0 ? ' <span style="color:var(--blue);font-size:11px" title="Shortfall covered by a justified occurrence — not credited">justified</span>' : '')
+          : '—') + '</td>'
       + '</tr>';
   }).join('');
 }

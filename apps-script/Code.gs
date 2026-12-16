@@ -53,8 +53,8 @@ function recentRecords_(records, days) {
 }
 
 // Uma ocorrência de dia inteiro é neutra no saldo e é registrada direto. Uma com
-// janela de horário credita horas trabalhadas, então passa por aprovação — é da
-// mesma natureza de uma correção de batida.
+// janela de horário justifica a ausência (não credita horas) e passa por
+// aprovação, como uma correção de batida.
 function parseWindowBE_(time) {
   const m = String(time || "").match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s*-\s*(\d{1,2}:\d{2}(?::\d{2})?)$/);
   if (!m) return null;
@@ -787,8 +787,8 @@ function qualPlanilha() {
 // Todo mês manda, para cada colaborador com e-mail na aba Users, um CSV com as
 // batidas e o banco de horas do mês que acabou. Roda por um gatilho de tempo —
 // não depende do app aberto. O cálculo do saldo reproduz o do app: meta 8h (8h48 antes de 07/12/2026),
-// 1h de almoço descontada quando não foi batida, ocorrência com janela conta
-// como trabalhada, dia com número ímpar de batidas não entra no saldo, feriado
+// 1h de almoço descontada quando não foi batida, ocorrência com janela só
+// justifica (não credita horas), dia com número ímpar de batidas não entra no saldo, feriado
 // não tem meta (hora trabalhada nele é extra).
 // Meta mudou em 07/12/2026 (40h semanais, 9h–12h e 13h–18h): 8h por dia dali
 // em diante; antes, 8h48 (44h). Manter igual ao index.html.
@@ -921,7 +921,8 @@ function summariseUserDaysBE_(records, period) {
       worked: worked, justified: justified, punchCount: punches.length,
       counts: counts, incomplete: incomplete, fullDayOff: fullDayOff, occurrences: day.occurrences,
       holiday: holiday, target: target,
-      balance: counts ? (worked + justified - target) : 0
+      // horas justificadas não creditam: o dia mostra a falta, marcada como justificada
+      balance: counts ? (worked - target) : 0
     };
   });
 

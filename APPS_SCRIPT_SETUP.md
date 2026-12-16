@@ -187,22 +187,22 @@ cálculo do banco de horas:
 
 - **coluna `time` vazia** → dia inteiro. O dia não tem meta: não gera débito nem
   crédito (feriado, férias, atestado de um dia)
-- **coluna `time` com uma janela** (`09:00:00-10:00:00`) → só aquelas horas são
-  justificadas. Elas contam como trabalhadas, e **o resto do dia continua
-  valendo a meta cheia**
+- **coluna `time` com uma janela** (`09:00:00-10:00:00`) → aquelas horas ficam
+  **justificadas, mas não são creditadas**: o dia continua valendo a meta cheia
+  e mostra a falta, marcada como *justified*, com a justificativa e o documento
 
-O caso que motivou isso: bateu às 10h em vez das 9h e justificou a hora com
-atestado. Trabalhou 7h48, tem 1h justificada, meta 8h48 — o dia fecha zerado, sem
-desconto. Antes, qualquer ocorrência no dia tirava o dia todo do saldo, então
-esse dia simplesmente não contava.
+Exemplo: consulta das 14h às 16h30, com atestado. Trabalhou 5h30, meta 8h — o dia
+fica **−2h30**, marcado como justificado. Regra definida em 12/2026; antes as
+horas da janela eram somadas como trabalhadas, o que, quando a pessoa não dava
+Clock Out para ir à consulta, contava o mesmo tempo duas vezes e virava saldo
+positivo.
 
 A janela vive na coluna `time` como texto, de propósito: não precisou de coluna
 nova nem de mudança na planilha.
 
 ### Quem passa pelo admin
 
-A diferença de cálculo é o que decide o caminho: **o que credita horas passa pelo
-admin, o que é neutro registra direto.**
+**O que justifica horas passa pelo admin, o dia inteiro registra direto.**
 
 - **dia inteiro** → gravado na hora, em `Records`. Não credita nada, então não há
   o que aprovar
@@ -271,8 +271,8 @@ e-mail dos colaboradores fica em `CONTACT_NAME_BE` no `Code.gs`.
 
 O e-mail sai da conta dona do script, então para o time chega "de você". Cada um
 recebe **só os próprios dados**. O cálculo do saldo é o mesmo do app (meta 8h por dia — 8h48 nos dias antes de 07/12/2026,
-1h de almoço descontada quando não foi batida, ocorrência com janela conta como
-trabalhada, dia com número ímpar de batidas fica de fora). Para testar sem
+1h de almoço descontada quando não foi batida, ocorrência com janela só justifica
+— não credita horas —, dia com número ímpar de batidas fica de fora). Para testar sem
 esperar a virada do mês, rode **`monthlyReport`** direto pelo editor — ela usa
 sempre o mês anterior ao de hoje.
 
